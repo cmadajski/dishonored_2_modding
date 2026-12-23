@@ -1,0 +1,51 @@
+# Phase 0 — Steam build 17576867 (English, AppID 403640)
+
+**Offline baseline in progress. No live reference run, no permission to patch.** The download is complete. Keep the game closed and Steam Cloud idle during inventory. Do not run Steam's repair, launch the game, set launch options, modify a prefix or install a tool in the game directory as part of this procedure. Use a fresh private workspace for each baseline. Only aggregate results belong in Git.
+
+## Workstation evidence
+
+- Flatpak Steam 1.0.0.87, system install, Freedesktop 26.08. The library in `steamapps/libraryfolders.vdf` here is the default below. `appmanifest_403640.acf` reported StateFlags 4 and 45,263,695,341 staged bytes. There was an existing prefix, graphics config and save data. No per-game `LaunchOptions` observed in the local Steam app stanza. Recheck in Properties before testing.
+- Prefix `compatdata/403640/config_info` points to Proton Experimental (`version`: `1797844437 experimental-11.0-20261221-x86_64`, prefix 11.0-100). The 64-bit `d3d11.dll` and `dxgi.dll` in the prefix matched that Proton's `files/lib/wine/dxvk/x86_64-windows/` byte-for-byte by SHA-256. Both contain `v3.2.1-11-g104cf5c72298db7`. This identifies **installed files**, not what the game loaded.
+- Ryzen 7 9700X, tuned `throughput-performance`, kernel 7.3.8-300.fc45.x86_64. `vulkaninfo --summary`: RX 7800 XT, RADV NAVI32, Mesa 26.2.8. AMDGPU card1 reports 17,163,091,968 bytes VRAM. Flatpak GL.default 26.08 also lists 26.2.8. **Runtime Mesa, DXVK, GPU and display remain unconfirmed** until a diagnostic launch.
+- Hyprland 0.57.2, DP-2 at 2560×1440 239.765 Hz, DP-1 at 2560×1440 59.951 Hz, scale 1, sRGB, VRR off on both. Use **DP-2**, not the currently focused 60 Hz output. `grim` 1.5.0, `wf-recorder` 0.6.0-587a357, FFmpeg 9.0.3 and `amdgpu_top` 0.11.5 present. MangoHud 26.08 extension found with `flatpak remote-ls --system --runtime --cached flathub`, **not installed**. No timings or captures taken.
+- Existing config reports 2560×1440, `r_fullscreen=2`, FOV 90, `r_skipCameraMotionBlur=1`, AA preset 2, texture/view/model/ocean/shadow presets 5 and render-quality preset 6. Don't infer Ultra, sharpness, render scale, adaptive resolution, frame cap, VSync or HUD state from these numbers. Confirm and record settings in the menu.
+
+## Pinned offline tool check
+
+[Enhanced v0.2.0](https://github.com/LeagueRaINi/dishonored-2-enhanced/tree/b5bc77809969bf0cf6303c52c38b0e19f4b3ceea) is MIT OR Apache-2.0. Build only its offline crates; the Windows injector is neither required nor tested. The local EXE, master and four master-selected patch index SHA-256s match [the published identities](https://github.com/LeagueRaINi/dishonored-2-enhanced/blob/b5bc77809969bf0cf6303c52c38b0e19f4b3ceea/docs/formats/archives.md#identity). This is **not** evidence of runtime hook compatibility with DXVK. Wine 11.23 Staging is available; no host `dotnet` on PATH. Void Explorer/Installer were not installed or tested. Keep them out of the game prefix; check their permissions before any future staging tests.
+
+Reproduce from Bash on this Fedora layout (adjust library and `/lib64` layout if needed). The external reader only sees the game `base` **read-only**, not the prefix, saves or Steam client. No asset export or installation command is needed.
+
+```bash
+set -euo pipefail
+umask 077
+work=$HOME/.local/share/d2-phase0
+steam=$HOME/.var/app/com.valvesoftware.Steam/data/Steam
+game=$steam/steamapps/common/Dishonored2
+mkdir -p "$work"
+git clone --branch v0.2.0 --depth 1 https://github.com/LeagueRaINi/dishonored-2-enhanced.git "$work/enhanced"
+(
+  cd "$work/enhanced"
+  test "$(git rev-parse HEAD)" = b5bc77809969bf0cf6303c52c38b0e19f4b3ceea
+  cargo build --locked --release -p void-tool
+  cargo test --locked --release -p void-res -p void-formats -p void-tool
+  sha256sum Cargo.lock target/release/void-tool $(command -v grim wf-recorder amdgpu_top ffmpeg bwrap) > "$work/tool-hashes.txt"
+)
+tool() {
+  bwrap --unshare-all --die-with-parent --clearenv --ro-bind /usr /usr --symlink usr/lib64 /lib64 \
+    --ro-bind "$game/base" /game/base --ro-bind "$work/enhanced/target/release/void-tool" /tool \
+    -- /tool --game /game "$@"
+}
+tool info > "$work/info.txt"
+tool texmod roundtrip > "$work/roundtrip.txt"
+tool materials --bwm maps/campaign/tutorial/tutorial_p/tutorial_p.bwm --mips > "$work/materials.txt"
+```
+
+- Rust/Cargo 1.98.1, 77 upstream unit tests passed. SHA-256 `4e5208778188d0ce8f6d4045a30a8e3e43883d072e0eb89a5e834da12c3e09a5` (lockfile), `dce1e3553201411833e2b9225193f900c6179172b794977fc5cc743532760648` (local CLI; builds can differ).
+- `info`: zero unresolvable locations. The tutorial `texmod roundtrip` compared 1,491 bases and 2,231 streamed parts byte-identically in memory (3,198,049,226 bytes, 0 failures). `materials --mips`: 323 world materials, 1,275 images, 0 failures. This narrower set is **not** all tutorial dependencies. Neither test proves DDS export fidelity, load priority or delivery of a new mip.
+
+## Restrictions and next gate
+
+Checked the [Steam EULA](https://store.steampowered.com/eula/403640_eula_0?l=english). Terms vary by region; e.g. the Americas text limits copying to backup/archival purposes and restricts modification, reverse engineering and redistribution. An open-source reader does not grant rights to game content. Keep this to local read-only inventory and backup. Resolve applicable terms/permissions before further work involving modification or distribution; no models used.
+
+Follow the [first-launch checklist](proton-baseline.md) and [validation plan](validation.md#repeatable-game-runs) with the operator before accepting stock references. No Steam launch, save/reload check, live settings, cold/settled or AA-off comparison, A/A noise floor, frame-time or VRAM measurements established by offline tests.

@@ -6,7 +6,7 @@
 
 [Research and sources](feasibility.md) · [Automated test and acceptance plan](validation.md)
 
-This is a proposal. No game tooling has been installed or implemented here.
+[Phase 0 evidence and reproduction steps](phase-0.md) track the installed Steam build, offline tests and outstanding runtime checks. No game changes yet.
 
 ## Git workflow
 
