@@ -4,6 +4,8 @@
 
 Host preflight found a Ryzen 7 9700X, AMD RADV, Flatpak Steam and Hyprland/Wayland. Both displays are 1440p at scale 1; use the ~240 Hz output for headroom measurements, not the ~60 Hz one. Recheck the output and driver **inside the game**. The host Vulkan driver and Flatpak runtime may differ.
 
+[Phase 0 offline evidence and private backup](phase-0.md) · [Stock scene template](stock-scene.json)
+
 ## First launch after download
 
 1. Start with Steam's default [Proton](https://github.com/ValveSoftware/Proton#runtime-config-options), empty launch options and no mods. Reach gameplay, save, exit and reload. Record the Steam build ID, resolved Proton version and library location (Properties → Installed Files → Browse). Don't replace Steam's bundled DXVK or change prefixes between comparisons.
@@ -23,10 +25,33 @@ Host preflight found a Ryzen 7 9700X, AMD RADV, Flatpak Steam and Hyprland/Wayla
 - Create a private, writable log directory under Steam's Flatpak data directory. In the following **template**, replace `ABSOLUTE_PATH` with the actual absolute path visible inside Steam, without spaces. Check a short recording before the benchmark. [Logging](https://github.com/flightlessmango/MangoHud#fps-logging) defaults to Left Shift + F2; verify the hotkey and that a raw CSV appears.
 
   ```text
-  MANGOHUD=1 MANGOHUD_CONFIG=log_interval=0,log_duration=60,output_folder=ABSOLUTE_PATH %command%
+  MANGOHUD=1 MANGOHUD_CONFIG=log_interval=0,log_duration=62,output_folder=ABSOLUTE_PATH %command%
   ```
 
 - **Images:** use `grim -o OUTPUT shot.png` for single-output PNGs and [wf-recorder](https://github.com/ammen99/wf-recorder) for motion. Both were present on the host. Verify lossless RGB encoding, output size, cadence and no dropped frames before scoring clips. Record only the game output. Do not record video during performance measurements.
 - **Storage:** find the actual library, not just the default Flatpak path. Associate `steamapps/appmanifest_403640.acf` and `steamapps/compatdata/403640/pfx/` with the tested install. Preserve original filename case and detect case collisions when comparing Windows resource names on Linux. Keep backups and generated files out of the game, prefix and repository.
+
+## Stock A/A run sheet (operator, not yet run)
+
+Do **not** start this during a read-only audit: ordinary gameplay can write saves and settings. First complete the diagnostic launch above and remove its HUD. Use a new private folder per route under the verified baseline (`stock/street`, `stock/harbour`). Copy [stock-scene.json](stock-scene.json) to each as `scene.json`, with `A1`, `A2`, `A3` subdirectories. The defaults are targets, not observations. Hash the actual config and `checkpoint.dat` after exiting and syncing; refresh the baseline if it changed. Identify chaos variant, landmarks, masks, dynamic exclusions, settle time and movement cues **before** the three repeats. Keep cold load and diagnostic AA-off runs separate.
+
+1. **Street:** front-on wall anchor and an unchanged distant control; reload, turn toward the paving and walk the same oblique approach and retreat. **Harbour:** fixed skyline and railing anchors, slow pan over the waterline and return. Pin identical start/end cues and 60 s action timelines to the selected saves. Don't treat animated waves as static controls.
+2. **Images only:** confirm DP-2 is entirely the game, 1440p SDR, scale 1. For each repeat take separate fresh and settled PNGs, then reload for motion. Example commands below assume `$repeat` points to that private repeat directory; stop recording with Ctrl+C. Inspect for black frames, overlays, dropped/duplicated frames, actual cadence and pose drift. Short test first: 240 Hz lossless capture may not keep up. Never force constant framerate to conceal gaps.
+
+   ```bash
+   grim -o DP-2 -s 1 "$repeat/settled.png"
+   wf-recorder -o DP-2 -D -c ffv1 -x bgr0 -f "$repeat/motion.mkv"
+   ffprobe -v error -select_streams v:0 -show_entries stream=width,height,pix_fmt,codec_name:frame=pts_time "$repeat/motion.mkv"
+   ```
+
+3. **Timing only:** relaunch with only the verified per-game logging configuration. Warm up, trigger the raw log and allow a second lead-in before the timed route. Continue through the end guard. Use **62 seconds of logging** for `(1,61]` seconds of gameplay because [upstream 0.8.4](https://github.com/flightlessmango/MangoHud/blob/992103e4fb744897826de04ea00a2f71e7018214/src/logging.cpp#L315-L331) can skip initial samples while waiting for hardware data. Check the [per-frame path](https://github.com/flightlessmango/MangoHud/blob/992103e4fb744897826de04ea00a2f71e7018214/src/overlay.cpp#L301-L306) against the installed layer. Record idle and route device-wide VRAM from the correct card's `mem_info_vram_used` with timestamps, separately from video. Keep a raw CSV in each repeat directory and list evidence paths in the scene manifest.
+
+   ```bash
+   python3 tools/timings.py "$route"/A{1,2,3}/raw.csv > "$route/timings.json"
+   ```
+
+   `tools/timings.py` expects 0.8.4-style `frametime` (ms) and `elapsed` (ns), not summary logs. It rejects invalid coverage, non-monotonic times, individual timestamp/interval disagreement over 2 ms or total disagreement over 0.1%. These are conservative initial screens, **not** proof of per-frame capture. Investigate errors instead of trimming. Counts use every rolling `(s, s+1s]` within the route; nearest-rank latencies include intervals crossing either boundary. The timing flag checks the [floor and individual misses](validation.md#performance-and-release-decision) only, not repeatability, VRAM, image quality or monitor presentation.
+
+4. Score repeatability per [validation](validation.md#repeatable-game-runs). Reject landmark drift >1 pixel, record the worst pairwise p99 static luminance noise per control and keep the route unverified until all checks and separate 60 fps paced play are complete. No A/B if A/A fails.
 
 If stock misses 60, first separate cold shader compilation from persistent stalls. Compare a **diagnostic-only** lower resolution on the same route: a large gain suggests GPU pressure; little change suggests checking frame caps, CPU work or streaming. Retest at native 1440p before approving anything.
