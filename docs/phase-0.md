@@ -1,14 +1,23 @@
 # Phase 0 — Steam build 17576867 (English, AppID 403640)
 
-**Offline baseline in progress. No live reference run, no permission to patch.** The download is complete. Keep the game closed and Steam Cloud idle during inventory. Do not run Steam's repair, launch the game, set launch options, modify a prefix or install a tool in the game directory as part of this procedure. Use a fresh private workspace for each baseline. Only aggregate results belong in Git.
+**Offline audit and one stock startup complete. No gameplay reference run or permission to patch.** Keep the game closed and Steam Cloud idle during inventory. Do not run Steam's repair, launch the game, set launch options, modify a prefix or install a tool in the game directory as part of this procedure. Use a fresh private workspace for each baseline. Only aggregate results belong in Git.
 
 ## Workstation evidence
 
 - Flatpak Steam 1.0.0.87, system install, Freedesktop 26.08. The library in `steamapps/libraryfolders.vdf` here is the default below. `appmanifest_403640.acf` reported StateFlags 4 and 45,263,695,341 staged bytes. There was an existing prefix, graphics config and save data. No per-game `LaunchOptions` observed in the local Steam app stanza. Recheck in Properties before testing.
 - Prefix `compatdata/403640/config_info` points to Proton Experimental (`version`: `1797844437 experimental-11.0-20261221-x86_64`, prefix 11.0-100). The 64-bit `d3d11.dll` and `dxgi.dll` in the prefix matched that Proton's `files/lib/wine/dxvk/x86_64-windows/` byte-for-byte by SHA-256. Both contain `v3.2.1-11-g104cf5c72298db7`. This identifies **installed files**, not what the game loaded.
-- Ryzen 7 9700X, tuned `throughput-performance`, kernel 7.3.8-300.fc45.x86_64. `vulkaninfo --summary`: RX 7800 XT, RADV NAVI32, Mesa 26.2.8. AMDGPU card1 reports 17,163,091,968 bytes VRAM. Flatpak GL.default 26.08 also lists 26.2.8. **Runtime Mesa, DXVK, GPU and display remain unconfirmed** until a diagnostic launch.
+- Ryzen 7 9700X, tuned `throughput-performance`, kernel 7.3.8-300.fc45.x86_64. `vulkaninfo --summary`: RX 7800 XT, RADV NAVI32, Mesa 26.2.8. AMDGPU card1 reports 17,163,091,968 bytes VRAM. Flatpak GL.default 26.08 also lists 26.2.8. See [stock startup](#stock-startup) for the actual mapped driver and display.
 - Hyprland 0.57.2, DP-2 at 2560×1440 239.765 Hz, DP-1 at 2560×1440 59.951 Hz, scale 1, sRGB, VRR off on both. Use **DP-2**, not the currently focused 60 Hz output. `grim` 1.5.0, `wf-recorder` 0.6.0-587a357, FFmpeg 9.0.3 and `amdgpu_top` 0.11.5 present. MangoHud 26.08 extension (0.8.4) found with `flatpak remote-info --system --cached flathub org.freedesktop.Platform.VulkanLayer.MangoHud//26.08`, **not installed**. No game timings or captures taken.
 - Existing config reports 2560×1440, `r_fullscreen=2`, FOV 90, `r_skipCameraMotionBlur=1`, AA preset 2, texture/view/model/ocean/shadow presets 5 and render-quality preset 6. Don't infer Ultra, sharpness, render scale, adaptive resolution, frame cap, VSync or HUD state from these numbers. Confirm and record settings in the menu.
+
+## Stock startup
+
+After the read-only audit, launched once through `steam://rungameid/403640` without added launch options. Steam's shader replay took about 62 seconds before process creation (Steam `shader_log.txt`); **not gameplay or a cold-start benchmark**. No input automation, settings changes or patches.
+
+- Steam's process log identified Proton Experimental. The game's file mappings included the prefix `d3d11.dll` and `dxgi.dll` with the verified DXVK hashes above, plus RADV. The mapped `libvulkan_radeon.so` contained Mesa 26.2.8 and matched **GL.default 26.08-extra**, not plain 26.08, by SHA-256. The game's active `amdgpu` render node was `renderD128`, PCI `0000:03:00.0` (card1, `1002:747e`, RX 7800 XT).
+- Hyprland reported a fullscreen XWayland game window at 2560×1440 on **DP-1, 59.951 Hz**. This says nothing about internal render scale. Confirm the game is on **DP-2, 239.765 Hz** before measuring headroom. Device-wide VRAM median before launch was 1,690,427,392 bytes over 21 samples (~5 s); repeat idle sampling for the real benchmarks.
+- The session ended before the focused-game check for capture. No image was taken. On exit all 202 game files, 48 profile files and one local Cloud metadata file still matched the private SHA-256s. Only two profile and one Cloud file modification times changed. Both prefix DLL hashes were unchanged. No restore applied.
+- Existing checkpoint metadata includes the boat, not a verified street or harbour starting pose. Select fixed saves manually. The private `data/d2-phase0` log directory is writable in Steam's Flatpak sandbox; check an actual MangoHud log after installing the matching layer and restarting Steam.
 
 ## Pinned offline tool check
 
@@ -109,7 +118,7 @@ Local SHA-256 of `entries.jsonl`: `b59eafc5d2051fa6845e6b9f53798d81935c911f7dbd2
 
 - The backup inventory agreed row-for-row with `void-tool list` on the live installation for group, kind, name, size, packed size, location, flags and source. Both use the same reader implementation, **not** independent format validation. Regenerating the summary from JSONL produced identical bytes.
 - A final read-only rescan of all 251 original files matched pre-inventory SHA-256s, sizes, modes and modification times. The two prefix DXVK DLL hashes also remained unchanged.
-- Project checks: 16 pytest cases, one Rust adapter test, `cargo fmt --check` and `cargo clippy --release --locked --all-targets -- -D warnings`. Tests use synthetic data; no Steam or GPU required.
+- Project checks: 17 pytest cases, one Rust adapter test, `cargo fmt --check` and `cargo clippy --release --locked --all-targets -- -D warnings`. Tests use synthetic data; no Steam or GPU required.
 
 ## Restrictions and next gate
 
@@ -117,4 +126,4 @@ Checked the [Steam EULA](https://store.steampowered.com/eula/403640_eula_0?l=eng
 
 Private [stock A/A run sheets](proton-baseline.md#stock-aa-run-sheet-operator-not-yet-run) are staged for street and harbour, both **unverified**. `tools/timings.py` was exercised on synthetic logs only. FFmpeg encoded a synthetic `testsrc=size=2560x1440:rate=60:duration=1` as FFV1 `bgr0` in Matroska: 60 frames, 16–17 ms timestamp steps, identical RGB24 SHA-256 before/after decoding. This tests the codec, **not** compositor capture, recorder throughput or game performance.
 
-Follow the [first-launch checklist](proton-baseline.md) and [validation plan](validation.md#repeatable-game-runs) with the operator before accepting stock references. No Steam launch, save/reload check, live settings, cold/settled or AA-off comparison, A/A noise floor, frame-time or VRAM measurements established by offline tests.
+Follow the [first-launch checklist](proton-baseline.md) and [validation plan](validation.md#repeatable-game-runs) with the operator before accepting stock references. Still unverified: DXVK HUD confirmation, save/reload, menu settings, cold/settled and AA-off views, A/A noise floor, gameplay frame times and route VRAM.
