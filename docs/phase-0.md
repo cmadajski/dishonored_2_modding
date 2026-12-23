@@ -33,6 +33,12 @@ All four visual hotkeys produced the expected files on DP-1 at 2560×1440, 240.0
 
 Both FFV1 `bgr0` clips decoded but **failed cadence**. The last frame timestamps were 2.758 s (harbour, 36 frames) and 2.949 s (street, 39 frames) despite five-second recorder windows. After the initial burst, frame gaps were typically 120–140 ms. These are capture timestamps, **not game frame times**. Diagnose recording throughput and verify a short probe before repeating the motion series. No VRAM hotkey log accompanied this set.
 
+### Second capture check
+
+The retry removed the FPS overlay. All four 2560×1440 RGB PNGs decoded with the expected 12 s pair interval. Keep them for inspection, **not** as an accepted A/A set. Within the harbour pair the far roof, poster and windows aligned at integer precision; the near post and cleat shifted ~3 px vertically. Use distant architecture as controls and avoid treating the moving foreground as static. Street landmarks were much closer than on the first attempt; local normalized cross-correlation with subpixel peak estimates still suggested ~1.1–1.3 px displacement in some patches, borderline for the one-pixel gate. These are exploratory fresh-versus-settled comparisons, not three settled reloads.
+
+Both retry clips decoded but again failed cadence: harbour 37 frames through 2.880 s (median gap 130 ms); street 44 through 3.312 s (115 ms). Both showed largely stationary viewpoints. Fix and retest the recording path before collecting route motion; then include a slow harbour pan and a street approach. No gameplay frame-time inference from these clips.
+
 ## Pinned offline tool check
 
 [Enhanced v0.2.0](https://github.com/LeagueRaINi/dishonored-2-enhanced/tree/b5bc77809969bf0cf6303c52c38b0e19f4b3ceea) is MIT OR Apache-2.0. Build only its offline crates; the Windows injector is neither required nor tested. The local EXE, master and four master-selected patch index SHA-256s match [the published identities](https://github.com/LeagueRaINi/dishonored-2-enhanced/blob/b5bc77809969bf0cf6303c52c38b0e19f4b3ceea/docs/formats/archives.md#identity). This is **not** evidence of runtime hook compatibility with DXVK. Wine 11.23 Staging is available; no host `dotnet` on PATH. Void Explorer/Installer were not installed or tested. Keep them out of the game prefix; check their permissions before any future staging tests.
