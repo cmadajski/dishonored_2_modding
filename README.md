@@ -1,2 +1,14 @@
 # dishonored_2_modding
 Using AI agents to screw around with Dishonored 2.
+
+## Visual remaster — planning
+
+**Target:** Steam on Linux/Proton, Radeon RX 7800 XT (16 GB), native 2560×1440 at 60 fps minimum. Aim higher when frame times allow.
+
+[First launch and Proton baseline](docs/proton-baseline.md)
+
+1. [Void Engine feasibility and sources](docs/feasibility.md)
+2. [Implementation plan: an Edge of the World pilot](docs/implementation-plan.md)
+3. [Automated validation and release criteria](docs/validation.md)
+
+Research only so far. No game files, generated assets or working mod are included.
