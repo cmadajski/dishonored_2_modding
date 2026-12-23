@@ -44,6 +44,24 @@ tool materials --bwm maps/campaign/tutorial/tutorial_p/tutorial_p.bwm --mips > "
 - Rust/Cargo 1.98.1, 77 upstream unit tests passed. SHA-256 `4e5208778188d0ce8f6d4045a30a8e3e43883d072e0eb89a5e834da12c3e09a5` (lockfile), `dce1e3553201411833e2b9225193f900c6179172b794977fc5cc743532760648` (local CLI; builds can differ).
 - `info`: zero unresolvable locations. The tutorial `texmod roundtrip` compared 1,491 bases and 2,231 streamed parts byte-identically in memory (3,198,049,226 bytes, 0 failures). `materials --mips`: 323 world materials, 1,275 images, 0 failures. This narrower set is **not** all tutorial dependencies. Neither test proves DDS export fidelity, load priority or delivery of a new mip.
 
+## Private file baseline and restore rehearsal
+
+From the repo root, with `$work` and `$steam` as above. Use Python 3.11+ (tested 3.15.2). The `bwrap` invocation makes only the private workspace writable on the host filesystem. The optional `--backup` requires GNU `cp` and same-filesystem reflinks (Btrfs here); omit for audit only. No fallback to hardlinks or a full disk copy. Budget for future CoW growth; this is **not** independent protection against disk failure.
+
+```bash
+python3 -m venv "$work/venv"
+"$work/venv/bin/python" -m pip install -r requirements-dev.txt
+"$work/venv/bin/python" -m pytest -q
+bwrap --ro-bind / / --dev /dev --bind "$work" "$work" --unshare-net -- \
+  "$work/venv/bin/python" -B tools/baseline.py "$steam" "$work" --backup
+```
+
+`tools/baseline.py` targets this layout only. It checks AppState and the four pinned cleartext depot cache files, matches case-preserved paths, lengths and Steam file checksums, and records private SHA-256s. The pins identify this local baseline, **not** authoritative signature verification. Stop on any unknown build, changed cache, case collision, symlink, extra, missing or different game file. Investigate rather than updating pins blindly. No write path to Steam is implemented.
+
+- **Observed:** 202/202 installed files matched the cached depots, including the EXE and all 29 indexes, 28 `.resources` and one `.sharedrsc`. No extra files, proxies or mod patches detected in the installation. This does not exclude external overrides.
+- A new `baseline-17576867-*/baseline.json` records roots, file lists, hashes, modes, modification times, prefix evidence and restore result. `backup/` contains the complete game including existing patches, the game's Saved Games subtree (48 files including config, profile and 17 checkpoint slots) and app-specific local Cloud metadata (one file). Keep all of this private. No global Steam config, whole prefix or remote Cloud state backed up.
+- **Scratch restore passed:** cloned backup → fresh temporary tree → rehashed and compared all 251 files, including sizes, modes and modification times. Scratch deleted; backup retained. This is a file-level rehearsal, not an in-place rollback or gameplay verification. A partial directory without a completed JSON report is not a valid baseline. Recheck after any Steam, save or settings change, before contemplating a patch.
+
 ## Restrictions and next gate
 
 Checked the [Steam EULA](https://store.steampowered.com/eula/403640_eula_0?l=english). Terms vary by region; e.g. the Americas text limits copying to backup/archival purposes and restricts modification, reverse engineering and redistribution. An open-source reader does not grant rights to game content. Keep this to local read-only inventory and backup. Resolve applicable terms/permissions before further work involving modification or distribution; no models used.
