@@ -62,6 +62,27 @@ bwrap --ro-bind / / --dev /dev --bind "$work" "$work" --unshare-net -- \
 - A new `baseline-17576867-*/baseline.json` records roots, file lists, hashes, modes, modification times, prefix evidence and restore result. `backup/` contains the complete game including existing patches, the game's Saved Games subtree (48 files including config, profile and 17 checkpoint slots) and app-specific local Cloud metadata (one file). Keep all of this private. No global Steam config, whole prefix or remote Cloud state backed up.
 - **Scratch restore passed:** cloned backup → fresh temporary tree → rehashed and compared all 251 files, including sizes, modes and modification times. Scratch deleted; backup retained. This is a file-level rehearsal, not an in-place rollback or gameplay verification. A partial directory without a completed JSON report is not a valid baseline. Recheck after any Steam, save or settings change, before contemplating a patch.
 
+## Resource inventory
+
+Use the **verified private backup** as input. The CLI above provides a useful independent count (`tool list`), but omits logical IDs and offsets. `tools/void-inventory/` is a small stdout-only adapter to the same pinned Rust readers. No runtime code, Windows tools, modifications to the upstream checkout or game writes. Run from the repo root in the same Bash session:
+
+```bash
+run=$work/baseline-17576867-REPLACE_ME  # exact directory printed by baseline.py
+test -f "$run/baseline.json"
+export CARGO_TARGET_DIR=$work/target
+(
+  cd tools/void-inventory
+  cargo test --release --locked
+  cargo build --release --locked
+  sha256sum Cargo.lock "$CARGO_TARGET_DIR/release/void-inventory" > "$run/inventory-tool.sha256"
+)
+bwrap --unshare-all --die-with-parent --clearenv --ro-bind /usr /usr --symlink usr/lib64 /lib64 \
+  --ro-bind "$run/backup/game/base" /game/base --ro-bind "$CARGO_TARGET_DIR/release/void-inventory" /inventory \
+  -- /inventory /game > "$run/entries.jsonl"
+```
+
+The private JSONL has a header for each master-selected catalog (name, SHA-256, count), followed by one row per entry in index order. Keep build + catalog + kind + logical ID + path + decoded payload SHA-256 together, never merge by name. `source` is the original source name; `name` is the indexed path. `location` and `offset` locate the packed payload. Map ID lists are **catalog-local**. BIM base records include stored vs full dimensions, raw format fields, flags, split and `[local level, face, width, height, pixel hash]` tuples. Each separate `_mipN` is checked against its own base and ID, not another group's image. Material slots are reader heuristics, not verified shader semantics. Preserve `review` rows and unknown formats; no replacement is approved by this scan.
+
 ## Restrictions and next gate
 
 Checked the [Steam EULA](https://store.steampowered.com/eula/403640_eula_0?l=english). Terms vary by region; e.g. the Americas text limits copying to backup/archival purposes and restricts modification, reverse engineering and redistribution. An open-source reader does not grant rights to game content. Keep this to local read-only inventory and backup. Resolve applicable terms/permissions before further work involving modification or distribution; no models used.
