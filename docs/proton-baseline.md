@@ -2,7 +2,7 @@
 
 **Target:** Dishonored 2 ([Steam AppID 403640](https://store.steampowered.com/app/403640/Dishonored_2/)), Linux, RX 7800 XT 16 GB, 2560×1440 at native render scale. Protect **60 fps minimum** before adding effects. Evaluate 90 and 120 fps as stretch targets, not requirements.
 
-Host preflight found a Ryzen 7 9700X, AMD RADV, Flatpak Steam and Hyprland/Wayland. Both displays are 1440p at scale 1; use the ~240 Hz output for headroom measurements, not the ~60 Hz one. Recheck the output and driver **inside the game**. The host Vulkan driver and Flatpak runtime may differ.
+Host preflight found a Ryzen 7 9700X, AMD RADV, Flatpak Steam and Hyprland/Wayland. After the Hyprland fix both displays are 1440p at scale 1 and ~240 Hz. Pin one output (DP-1 was used for the post-fix startup test) and do not mix outputs within comparisons. Recheck the output and driver **inside the game**. The host Vulkan driver and Flatpak runtime may differ.
 
 [Phase 0 offline evidence and private backup](phase-0.md) · [Stock scene template](stock-scene.json)
 
@@ -19,11 +19,15 @@ Host preflight found a Ryzen 7 9700X, AMD RADV, Flatpak Steam and Hyprland/Wayla
 3. Set native 2560×1440, Ultra, adaptive resolution off, fixed AA/sharpness and FOV, camera motion blur off. Use the **in-game 120 fps limit** and VSync off for headroom tests, with no additional limiter. Keep compositor, VRR and display settings identical. If the game is still capped near 60, resolve that before estimating spare performance. [Bethesda's PC 1.2 notes](https://store.steampowered.com/news/posts/?appids=403640&enddate=1479764843&feed=steam_community_announcements) cite physics issues above 120; don't unlock it.
 4. Use the first playable area for an initial capture and logging check. Later make local saves on a long *Edge of the World* street and at the harbour. No need to reach Karnaca to start inventory or instrumentation. Follow the [test protocol](validation.md#repeatable-game-runs) before any edits.
 
+## Optional quick launch
+
+For faster iteration only, set **Dishonored 2 → Properties → General → Launch Options** to `+com_showLoadingScreen 0`. If using a wrapper, put the argument **after** `%command%`, e.g. `MANGOHUD=1 %command% +com_showLoadingScreen 0` for a quick overlay check. Remove the argument to undo it. The [tested one-shot launch](phase-0.md#intro-skip-on-proton) skipped all four startup videos without modifying game files. This may also hide map loading screens; omit it for stock measurements and load/streaming comparisons. Leave Steam shader processing alone.
+
 ## Measurement setup
 
 For the **system** Steam installation verified here, use `flatpak install --system flathub org.freedesktop.Platform.VulkanLayer.MangoHud//26.08` and fully exit and restart Steam. Recheck the runtime branch first if Steam has updated. Installation alone does not enable logging.
 
-- **Timings:** use the [MangoHud Flatpak layer](https://github.com/flightlessmango/MangoHud#flatpak) matching `flatpak info --show-runtime com.valvesoftware.Steam` (26.08 at preflight). A host-only package is insufficient. The matching `org.freedesktop.Platform.VulkanLayer.MangoHud` extension was in the Flathub catalog, not installed. Enable it per game, not globally.
+- **Timings:** use the [MangoHud Flatpak layer](https://github.com/flightlessmango/MangoHud#flatpak) matching `flatpak info --show-runtime com.valvesoftware.Steam` (26.08 at preflight). A host-only package is insufficient. The matching `org.freedesktop.Platform.VulkanLayer.MangoHud` 0.8.4 extension is installed and visible in Steam's sandbox. Enable it per game, not globally.
 - Create a private, writable log directory under Steam's Flatpak data directory (`mkdir -m 700 -p "$HOME/.var/app/com.valvesoftware.Steam/data/d2-phase0"`). Use `realpath` to obtain the absolute path. In the following **template**, replace `ABSOLUTE_PATH` with the actual absolute path visible inside Steam, without spaces. Check a short recording before the benchmark. [Logging](https://github.com/flightlessmango/MangoHud#fps-logging) defaults to Left Shift + F2; verify the hotkey and that a raw CSV appears.
 
   ```text
@@ -38,11 +42,12 @@ For the **system** Steam installation verified here, use `flatpak install --syst
 Do **not** start this during a read-only audit: ordinary gameplay can write saves and settings. First complete the diagnostic launch above and remove its HUD. Use a new private folder per route under the verified baseline (`stock/street`, `stock/harbour`). Copy [stock-scene.json](stock-scene.json) to each as `scene.json`, with `A1`, `A2`, `A3` subdirectories. The defaults are targets, not observations. Hash the actual config and `checkpoint.dat` after exiting and syncing; refresh the baseline if it changed. Identify chaos variant, landmarks, masks, dynamic exclusions, settle time and movement cues **before** the three repeats. Keep cold load and diagnostic AA-off runs separate.
 
 1. **Street:** front-on wall anchor and an unchanged distant control; reload, turn toward the paving and walk the same oblique approach and retreat. **Harbour:** fixed skyline and railing anchors, slow pan over the waterline and return. Pin identical start/end cues and 60 s action timelines to the selected saves. Don't treat animated waves as static controls.
-2. **Images only:** confirm DP-2 is entirely the game, 1440p SDR, scale 1. For each repeat take separate fresh and settled PNGs, then reload for motion. Example commands below assume `$repeat` points to that private repeat directory; stop recording with Ctrl+C. Inspect for black frames, overlays, dropped/duplicated frames, actual cadence and pose drift. Short test first: 240 Hz lossless capture may not keep up. Never force constant framerate to conceal gaps.
+2. **Images only:** confirm the chosen output is entirely the game, 1440p SDR, scale 1. Disable the Steam FPS counter and any diagnostic overlays. For each repeat take separate fresh and settled PNGs, then reload for motion. Example commands below assume `$repeat` points to that private repeat directory; stop recording with Ctrl+C. Inspect for black frames, overlays, dropped/duplicated frames, actual cadence and pose drift. Short test first: 240 Hz lossless capture may not keep up. Never force constant framerate to conceal gaps.
 
    ```bash
-   grim -o DP-2 -s 1 "$repeat/settled.png"
-   wf-recorder -o DP-2 -D -c ffv1 -x bgr0 -f "$repeat/motion.mkv"
+   output=DP-1  # confirm with hyprctl monitors and clients before capturing
+   grim -o "$output" -s 1 "$repeat/settled.png"
+   wf-recorder -o "$output" -D -c ffv1 -x bgr0 -f "$repeat/motion.mkv"
    ffprobe -v error -select_streams v:0 -show_entries stream=width,height,pix_fmt,codec_name:frame=pts_time "$repeat/motion.mkv"
    ```
 
