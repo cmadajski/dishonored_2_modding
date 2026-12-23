@@ -1,6 +1,6 @@
 # Phase 0 — Steam build 17576867 (English, AppID 403640)
 
-**Offline audit, stock startup and separate intro-skip check complete. No gameplay reference run or permission to patch.** Keep the game closed and Steam Cloud idle during inventory. Do not run Steam's repair, launch the game, set launch options, modify a prefix or install a tool in the game directory as part of this procedure. Use a fresh private workspace for each baseline. Only aggregate results belong in Git.
+**Offline audit, startup checks and a gameplay capture smoke test complete. No accepted gameplay reference or permission to patch.** Keep the game closed and Steam Cloud idle during inventory. Do not run Steam's repair, launch the game, set launch options, modify a prefix or install a tool in the game directory as part of this procedure. Use a fresh private workspace for each baseline. Only aggregate results belong in Git.
 
 ## Workstation evidence
 
@@ -26,6 +26,12 @@ After the read-only audit, launched once through `steam://rungameid/403640` with
 - Confirmed the argument in the game process. Watched the original `base/video/{legal,warning,arkbeth,void}.bk2` files with Linux inotify `IN_OPEN` before launch through 34 seconds after process detection. Positive control succeeded; zero opens during the test. No video was renamed, replaced or removed. After exit SHA-256s for all 202 game files, 48 profile files and the Cloud metadata file still matched the baseline.
 - A focused, fullscreen, single-output PNG showed the title screen 13.3 s after first detecting the process on DP-1 at 240.001 Hz. This is an observation, **not** a measured time saving or proof of menu interactivity. An FPS counter was visible, so it is not a clean reference. Steam's overlay was mapped; MangoHud was not enabled for this check.
 - The setting controls loading screens, not just logos ([CVar list](https://github.com/LordRadai/Dishonored2-Debug/blob/ed1a72be2cec4ae5542524b72da8680b7280c09e/cvars.md#com_showloadingscreen), [Enhanced E065](https://github.com/LeagueRaINi/dishonored-2-enhanced/blob/b5bc77809969bf0cf6303c52c38b0e19f4b3ceea/docs/STATUS.md#L118)). Effects on map transitions were not tested. Omit for stock references. This does not skip Steam shader processing.
+
+## Gameplay capture smoke test — not a baseline
+
+All four visual hotkeys produced the expected files on DP-1 at 2560×1440, 240.001 Hz. Both RGB PNG pairs decoded and were taken 12.00 s apart. The Steam FPS counter is visible. Harbour skyline landmarks aligned in spot checks; the street pair showed several pixels of shift on static features. Reload and keep the pose fixed through the settled capture. Recheck the 120 fps game limit before timing; the overlay displayed values above 120.
+
+Both FFV1 `bgr0` clips decoded but **failed cadence**. The last frame timestamps were 2.758 s (harbour, 36 frames) and 2.949 s (street, 39 frames) despite five-second recorder windows. After the initial burst, frame gaps were typically 120–140 ms. These are capture timestamps, **not game frame times**. Diagnose recording throughput and verify a short probe before repeating the motion series. No VRAM hotkey log accompanied this set.
 
 ## Pinned offline tool check
 
