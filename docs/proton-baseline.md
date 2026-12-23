@@ -19,10 +19,12 @@ Host preflight found a Ryzen 7 9700X, AMD RADV, Flatpak Steam and Hyprland/Wayla
 3. Set native 2560×1440, Ultra, adaptive resolution off, fixed AA/sharpness and FOV, camera motion blur off. Use the **in-game 120 fps limit** and VSync off for headroom tests, with no additional limiter. Keep compositor, VRR and display settings identical. If the game is still capped near 60, resolve that before estimating spare performance. [Bethesda's PC 1.2 notes](https://store.steampowered.com/news/posts/?appids=403640&enddate=1479764843&feed=steam_community_announcements) cite physics issues above 120; don't unlock it.
 4. Use the first playable area for an initial capture and logging check. Later make local saves on a long *Edge of the World* street and at the harbour. No need to reach Karnaca to start inventory or instrumentation. Follow the [test protocol](validation.md#repeatable-game-runs) before any edits.
 
-## Measurement setup (planned, not installed by this project)
+## Measurement setup
+
+For the **system** Steam installation verified here, use `flatpak install --system flathub org.freedesktop.Platform.VulkanLayer.MangoHud//26.08` and fully exit and restart Steam. Recheck the runtime branch first if Steam has updated. Installation alone does not enable logging.
 
 - **Timings:** use the [MangoHud Flatpak layer](https://github.com/flightlessmango/MangoHud#flatpak) matching `flatpak info --show-runtime com.valvesoftware.Steam` (26.08 at preflight). A host-only package is insufficient. The matching `org.freedesktop.Platform.VulkanLayer.MangoHud` extension was in the Flathub catalog, not installed. Enable it per game, not globally.
-- Create a private, writable log directory under Steam's Flatpak data directory. In the following **template**, replace `ABSOLUTE_PATH` with the actual absolute path visible inside Steam, without spaces. Check a short recording before the benchmark. [Logging](https://github.com/flightlessmango/MangoHud#fps-logging) defaults to Left Shift + F2; verify the hotkey and that a raw CSV appears.
+- Create a private, writable log directory under Steam's Flatpak data directory (`mkdir -m 700 -p "$HOME/.var/app/com.valvesoftware.Steam/data/d2-phase0"`). Use `realpath` to obtain the absolute path. In the following **template**, replace `ABSOLUTE_PATH` with the actual absolute path visible inside Steam, without spaces. Check a short recording before the benchmark. [Logging](https://github.com/flightlessmango/MangoHud#fps-logging) defaults to Left Shift + F2; verify the hotkey and that a raw CSV appears.
 
   ```text
   MANGOHUD=1 MANGOHUD_CONFIG=log_interval=0,log_duration=62,output_folder=ABSOLUTE_PATH %command%
@@ -46,7 +48,14 @@ Do **not** start this during a read-only audit: ordinary gameplay can write save
 
 3. **Timing only:** relaunch with only the verified per-game logging configuration. Warm up, trigger the raw log and allow a second lead-in before the timed route. Continue through the end guard. Use **62 seconds of logging** for `(1,61]` seconds of gameplay because [upstream 0.8.4](https://github.com/flightlessmango/MangoHud/blob/992103e4fb744897826de04ea00a2f71e7018214/src/logging.cpp#L315-L331) can skip initial samples while waiting for hardware data. Check the [per-frame path](https://github.com/flightlessmango/MangoHud/blob/992103e4fb744897826de04ea00a2f71e7018214/src/overlay.cpp#L301-L306) against the installed layer. Record idle and route device-wide VRAM from the correct card's `mem_info_vram_used` with timestamps, separately from video. Keep a raw CSV in each repeat directory and list evidence paths in the scene manifest.
 
+   From the repository, sample before launching and again for each repeat. Start the second sampler just before the logging hotkey; its duration includes extra setup time. Keep the idle file separate. `tools/vram.py` checks the driver and PCI IDs, samples at about 4 Hz and records Unix and monotonic elapsed timestamps. Confirm the card number matches the active render device first. Its reported peak covers the **entire sample window**, not necessarily the route. A low sampled peak cannot exclude short spikes or eviction.
+
    ```bash
+   umask 077
+   python3 tools/vram.py /sys/class/drm/card1 --seconds 10 > "$route/idle.csv"
+   # For each repeat (separate terminal, no capture):
+   python3 tools/vram.py /sys/class/drm/card1 --seconds 80 > "$repeat/vram.csv"
+   # After all three logs have been collected:
    python3 tools/timings.py "$route"/A{1,2,3}/raw.csv > "$route/timings.json"
    ```
 
