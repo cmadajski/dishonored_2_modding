@@ -44,6 +44,15 @@ Do **not** start this during a read-only audit: ordinary gameplay can write save
 1. **Street:** front-on wall anchor and an unchanged distant control; reload, turn toward the paving and walk the same oblique approach and retreat. **Harbour:** fixed skyline and railing anchors, slow pan over the waterline and return. Pin identical start/end cues and 60 s action timelines to the selected saves. Don't treat animated waves as static controls.
 2. **Images only:** confirm the chosen output is entirely the game, 1440p SDR, scale 1. Disable the Steam FPS counter and any diagnostic overlays. For each repeat take separate fresh and settled PNGs, then reload for motion. Example commands below assume `$repeat` points to that private repeat directory; stop recording with Ctrl+C. Inspect for black frames, overlays, dropped/duplicated frames, actual cadence and pose drift. Short test first: 240 Hz lossless capture may not keep up. Never force constant framerate to conceal gaps.
 
+   On this Hyprland workstation `tools/capture.py` can instead take a pair 12 seconds apart or a separate five-second FFV1 probe. Trigger `stills` **as gameplay returns** after each manual reload, without moving for 13 seconds. Reload again for `motion`, trigger at the start of the move, then keep the game focused. For a terminal trigger, `--delay 5` gives five seconds to return to the game; note the actual load-to-trigger delay. Never run during timings. Only trigger on a clear game output: checks for fullscreen, focus, output and known launch overrides cannot detect every overlay or transient. Compare the private `~/.local/share/d2-phase0/captures/<route>-<mode>-<UTC>/` outputs before associating them with A1–A3. No image quality, alignment or clip cadence is approved automatically.
+
+   ```bash
+   python3 tools/capture.py harbour stills --delay 5  # or street; omit delay on a direct trigger
+   python3 tools/capture.py harbour motion --delay 5  # separate reload
+   ```
+
+   Manual equivalents for other setups:
+
    ```bash
    output=DP-1  # confirm with hyprctl monitors and clients before capturing
    grim -o "$output" -s 1 "$repeat/settled.png"
