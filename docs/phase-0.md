@@ -37,6 +37,7 @@ tool() {
     -- /tool --game /game "$@"
 }
 tool info > "$work/info.txt"
+tool list > "$work/list.tsv"
 tool texmod roundtrip > "$work/roundtrip.txt"
 tool materials --bwm maps/campaign/tutorial/tutorial_p/tutorial_p.bwm --mips > "$work/materials.txt"
 ```
@@ -64,7 +65,7 @@ bwrap --ro-bind / / --dev /dev --bind "$work" "$work" --unshare-net -- \
 
 ## Resource inventory
 
-Use the **verified private backup** as input. The CLI above provides a useful independent count (`tool list`), but omits logical IDs and offsets. `tools/void-inventory/` is a small stdout-only adapter to the same pinned Rust readers. No runtime code, Windows tools, modifications to the upstream checkout or game writes. Run from the repo root in the same Bash session:
+Use the **verified private backup** as input. The CLI above provides a cross-check (`tool list`), but omits logical IDs and offsets. `tools/void-inventory/` is a small stdout-only adapter to the same pinned Rust readers. No runtime code, Windows tools, modifications to the upstream checkout or game writes. Run from the repo root in the same Bash session:
 
 ```bash
 run=$work/baseline-17576867-REPLACE_ME  # exact directory printed by baseline.py
@@ -103,6 +104,12 @@ All 219,315 entries across 530 kinds read and hashed (including decompression wh
 - **Native parallax lead:** 48 material entries mention `useParallaxMapping`; 41 have parsed option `1` and a direct `heightMap` resolving to one BC4 UNORM base in the same catalog (36 distinct material paths, 19 height paths). Of those 41, 40 use `arkDecal`. The sole `arkDefault` reference is in Dunwall tower, not the pilot. Both pilot chaos lists reference four enabled decals each, not an opaque masonry example. Study the existing `arkDefault` binding before considering any parameter experiment. No demonstration yet of an available pilot shader, displacement, or mod compatibility.
 
 Local SHA-256 of `entries.jsonl`: `b59eafc5d2051fa6845e6b9f53798d81935c911f7dbd22c2d751336b895c0f27`. Keep the JSONL and per-map report **outside Git**. The summarizer checks catalog hashes against the baseline, header order and row counts and reports exceptions; it is not an install gate.
+
+## Verification checkpoint
+
+- The backup inventory agreed row-for-row with `void-tool list` on the live installation for group, kind, name, size, packed size, location, flags and source. Both use the same reader implementation, **not** independent format validation. Regenerating the summary from JSONL produced identical bytes.
+- A final read-only rescan of all 251 original files matched pre-inventory SHA-256s, sizes, modes and modification times. The two prefix DXVK DLL hashes also remained unchanged.
+- Project checks: 16 pytest cases, one Rust adapter test, `cargo fmt --check` and `cargo clippy --release --locked --all-targets -- -D warnings`. Tests use synthetic data; no Steam or GPU required.
 
 ## Restrictions and next gate
 
