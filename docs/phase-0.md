@@ -79,9 +79,30 @@ export CARGO_TARGET_DIR=$work/target
 bwrap --unshare-all --die-with-parent --clearenv --ro-bind /usr /usr --symlink usr/lib64 /lib64 \
   --ro-bind "$run/backup/game/base" /game/base --ro-bind "$CARGO_TARGET_DIR/release/void-inventory" /inventory \
   -- /inventory /game > "$run/entries.jsonl"
+python3 tools/summarize.py "$run" > "$run/summary.json"
+sha256sum "$run/entries.jsonl" "$run/summary.json"
 ```
 
 The private JSONL has a header for each master-selected catalog (name, SHA-256, count), followed by one row per entry in index order. Keep build + catalog + kind + logical ID + path + decoded payload SHA-256 together, never merge by name. `source` is the original source name; `name` is the indexed path. `location` and `offset` locate the packed payload. Map ID lists are **catalog-local**. BIM base records include stored vs full dimensions, raw format fields, flags, split and `[local level, face, width, height, pixel hash]` tuples. Each separate `_mipN` is checked against its own base and ID, not another group's image. Material slots are reader heuristics, not verified shader semantics. Preserve `review` rows and unknown formats; no replacement is approved by this scan.
+
+### Build 17576867 results
+
+All 219,315 entries across 530 kinds read and hashed (including decompression where required). No missing or extra split parts by catalog, ID and exact path. Counts include repeated resources; master-selected indexes only, not a sum of all historical patch generations. The inferred precedence still needs a game test.
+
+| Catalog | Entries | Base images | Of which split | Streamed parts | Materials |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| game1_patch | 48,583 | 5,097 | 3,109 | 6,024 | 2,260 |
+| game2_patch | 85,888 | 7,327 | 4,316 | 8,868 | 3,058 |
+| game3_patch | 84,844 | 6,940 | 4,027 | 8,444 | 2,856 |
+| game4_patch | 0 | 0 | 0 | 0 | 0 |
+| **Total** | **219,315** | **19,364** | **11,452** | **23,336** | **8,174** |
+
+- 14,885 distinct image base paths; 6,191 material paths. Among nonempty `(kind, casefolded slash-normalized path)` keys, 24,886 occurred multiple times; none had different spellings or decoded SHA-256s. 46 keys repeated within a catalog (all `iggyFile`). This is not a guarantee of equivalent use or residency. 28 unnamed zero-length rows are not lookup candidates, including 14 additional image entries.
+- Formats: 6,494 BC4 UNORM, 6,038 BC7 sRGB, 3,256 BC5 SNORM, 2,894 BC6H UF16 and 116 other recognized bases. **Review:** 566 unknown format/numeric pairs by occurrence (539 are `[16,5]`); no format-specific block validation for these. The 14 unnamed images and 16 non-UTF-8 material entries are explicit parse exceptions. No parallax or height keyword in those 16. Do not auto-convert them.
+- 38 map dependency lists. Local ID joins left one unresolved ID each in common, tutorial and Dunwall tower; do not guess another group's ID. Both *Edge of the World* chaos variants are in game2 with **zero** unresolved local IDs: low 15,774 distinct IDs (3,113 images, 1,261 materials), high 15,826 (3,113 images, 1,264 materials). The boat is a separate list. Map membership does **not** imply visible street coverage.
+- **Native parallax lead:** 48 material entries mention `useParallaxMapping`; 41 have parsed option `1` and a direct `heightMap` resolving to one BC4 UNORM base in the same catalog (36 distinct material paths, 19 height paths). Of those 41, 40 use `arkDecal`. The sole `arkDefault` reference is in Dunwall tower, not the pilot. Both pilot chaos lists reference four enabled decals each, not an opaque masonry example. Study the existing `arkDefault` binding before considering any parameter experiment. No demonstration yet of an available pilot shader, displacement, or mod compatibility.
+
+Local SHA-256 of `entries.jsonl`: `b59eafc5d2051fa6845e6b9f53798d81935c911f7dbd22c2d751336b895c0f27`. Keep the JSONL and per-map report **outside Git**. The summarizer checks catalog hashes against the baseline, header order and row counts and reports exceptions; it is not an install gate.
 
 ## Restrictions and next gate
 
