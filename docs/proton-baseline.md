@@ -37,6 +37,18 @@ For the **system** Steam installation verified here, use `flatpak install --syst
 - **Images:** use `grim -o OUTPUT shot.png` for single-output PNGs and [wf-recorder](https://github.com/ammen99/wf-recorder) for motion. Both were present on the host. Verify lossless RGB encoding, output size, cadence and no dropped frames before scoring clips. Record only the game output. Do not record video during performance measurements.
 - **Storage:** find the actual library, not just the default Flatpak path. Associate `steamapps/appmanifest_403640.acf` and `steamapps/compatdata/403640/pfx/` with the tested install. Preserve original filename case and detect case collisions when comparing Windows resource names on Linux. Keep backups and generated files out of the game, prefix and repository.
 
+## Temporary Hyprland shortcuts
+
+From a trusted checkout on Hyprland 0.57 (Lua), run `python3 tools/benchmark_keys.py on`. This uses `hyprctl eval`, **not** a config file edit. Re-arm after a config reload or login. Run `python3 tools/benchmark_keys.py off` to remove only these bindings. Leave the desktop recorder off. Keys are reserved session-wide while armed; capture requires the focused fullscreen game. Results go under `~/.local/share/d2-phase0/captures/`.
+
+| Shortcut | Separate pass | Action |
+| --- | --- | --- |
+| Super+F1 / Super+F3 | Harbour / street stills | Press when gameplay returns. Stay still for 13 s for the fresh and settled PNGs. |
+| Super+F2 / Super+F4 | Harbour / street motion | On a separate reload, start moving as you press; five-second lossless clip. |
+| Super+F6 | Timing only | Start 80 s device-wide VRAM logging. Start MangoHud logging separately with **Left Shift+F2** within 10 s. |
+
+Clear Steam launch options and turn off the Steam FPS counter for images. Use only the logging launch options above for timing. The shortcuts share a lock: wait for completion, let the notification disappear, then start the next run. Super+F6 does not measure frame times or initiate MangoHud. Match its UTC-stamped CSV to the corresponding raw log and route; do not interpret an untrimmed peak as route-only usage.
+
 ## Stock A/A run sheet (operator, not yet run)
 
 Do **not** start this during a read-only audit: ordinary gameplay can write saves and settings. First complete the diagnostic launch above and remove its HUD. Use a new private folder per route under the verified baseline (`stock/street`, `stock/harbour`). Copy [stock-scene.json](stock-scene.json) to each as `scene.json`, with `A1`, `A2`, `A3` subdirectories. The defaults are targets, not observations. Hash the actual config and `checkpoint.dat` after exiting and syncing; refresh the baseline if it changed. Identify chaos variant, landmarks, masks, dynamic exclusions, settle time and movement cues **before** the three repeats. Keep cold load and diagnostic AA-off runs separate.

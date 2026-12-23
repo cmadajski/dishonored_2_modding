@@ -126,7 +126,7 @@ Local SHA-256 of `entries.jsonl`: `b59eafc5d2051fa6845e6b9f53798d81935c911f7dbd2
 
 - The backup inventory agreed row-for-row with `void-tool list` on the live installation for group, kind, name, size, packed size, location, flags and source. Both use the same reader implementation, **not** independent format validation. Regenerating the summary from JSONL produced identical bytes.
 - A final read-only rescan of all 251 original files matched pre-inventory SHA-256s, sizes, modes and modification times. The two prefix DXVK DLL hashes also remained unchanged.
-- Project checks: 20 pytest cases, one Rust adapter test, `cargo fmt --check` and `cargo clippy --release --locked --all-targets -- -D warnings`. Tests use synthetic data; no Steam or GPU required.
+- Project checks: 22 pytest cases, one Rust adapter test, `cargo fmt --check` and `cargo clippy --release --locked --all-targets -- -D warnings`. Tests use synthetic data; no Steam or GPU required.
 
 ## Restrictions and next gate
 
