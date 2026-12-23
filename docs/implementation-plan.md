@@ -8,6 +8,12 @@
 
 This is a proposal. No game tooling has been installed or implemented here.
 
+## Git workflow
+
+- Work directly on `develop` by default. Commit frequently at small, coherent checkpoints with descriptive messages so each change is easy to review or revert.
+- Keep branches to a minimum. Use a short-lived branch only when an experiment needs isolation, not for every task or commit.
+- Leave `main` to the repository owner, who will periodically promote changes from `develop` manually. Agents must not commit, merge or push to `main`.
+
 ## 0. Establish a reproducible baseline
 
 - Follow the [Proton first-launch checklist](proton-baseline.md). Record Steam build, Proton, DXVK, runtime Mesa driver and display mode. A working Windows tool or matching executable hash does not establish Proton compatibility. Check [the applicable terms](https://store.steampowered.com/eula/403640_eula_0) and tool/model permissions before modifying or distributing anything.
